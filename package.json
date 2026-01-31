@@ -1,0 +1,63 @@
+{
+  "name": "x-video-optimizer",
+  "version": "3.0.1",
+  "description": "Optimize videos for X (Twitter) — H.264 & H.265 with Dark Neo Glass UI",
+  "homepage": "https://github.com/sanchez314c/x-video-optimizer",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sanchez314c/x-video-optimizer.git"
+  },
+  "bugs": {
+    "url": "https://github.com/sanchez314c/x-video-optimizer/issues"
+  },
+  "type": "module",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron . --no-sandbox",
+    "dev": "electron . --no-sandbox --enable-logging",
+    "lint": "eslint main.js renderer.js preload.js",
+    "lint:fix": "eslint main.js renderer.js preload.js --fix",
+    "format": "prettier --write \"*.{js,css,html,json,md}\"",
+    "format:check": "prettier --check \"*.{js,css,html,json,md}\"",
+    "build": "electron-builder --linux",
+    "build:deb": "electron-builder --linux deb",
+    "build:appimage": "electron-builder --linux AppImage"
+  },
+  "keywords": [
+    "video",
+    "optimizer",
+    "ffmpeg",
+    "x",
+    "twitter",
+    "h264",
+    "h265",
+    "electron",
+    "gpu",
+    "nvenc",
+    "vaapi"
+  ],
+  "author": {
+    "name": "J. Michaels",
+    "url": "https://github.com/sanchez314c"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^28.3.3",
+    "electron-builder": "^24.13.3",
+    "eslint": "^10.2.0",
+    "eslint-config-prettier": "^10.1.8",
+    "prettier": "^3.8.2"
+  },
+  "build": {
+    "appId": "com.sanchez314c.x-video-optimizer",
+    "productName": "X Video Optimizer",
+    "publish": null,
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "AudioVideo",
+      "icon": "resources/icons/icon.png"
+    }
+  }
+}
