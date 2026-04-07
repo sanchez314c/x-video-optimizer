@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; style-src-elem 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src https://fonts.googleapis.com https://fonts.gstatic.com"
+    />
+    <title>X Video Optimizer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-container">
+      <!-- Drag Handle — sits above all content, behind interactive elements -->
+      <div class="drag-handle"></div>
+
+      <!-- ── Title Bar ─────────────────────────────────────────────────── -->
+      <div class="title-bar">
+        <img src="icon-titlebar.png" class="app-icon" alt="" draggable="false" />
+        <span class="app-name">X Video Optimizer</span>
+        <span class="app-tagline">Optimize for X · H.264 &amp; H.265 · GPU Accelerated</span>
+        <div class="spacer"></div>
+
+        <div class="title-bar-controls">
+          <!-- Flat action icons group -->
+          <div class="title-bar-actions">
+            <button class="title-bar-action" id="about-btn" title="About">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="16" x2="12" y2="12" />
+                <line x1="12" y1="8" x2="12.01" y2="8" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Circular window controls group -->
+          <div class="title-bar-window-controls">
+            <button class="window-ctrl-btn" id="window-minimize-btn" title="Minimize">
+              &#x2500;
+            </button>
+            <button class="window-ctrl-btn" id="window-maximize-btn" title="Maximize">
+              &#x25A1;
+            </button>
+            <button class="window-ctrl-btn window-close-btn" id="window-close-btn" title="Close">
+              &#x2715;
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Main Content — Scrollable ─────────────────────────────────── -->
+      <main class="content" id="mainContent">
+        <div class="content-inner">
+          <!-- Section 1: Drop Zone + File Selection (Hero Card) -->
+          <section class="step-card hero-card" id="sectionInput">
+            <h2>Optimize for X</h2>
+            <p class="subtitle">Select a video file to compress and optimize for X (Twitter)</p>
+
+            <!-- Drop Zone -->
+            <div class="drop-zone" id="dropZone">
+              <div class="drop-zone-icon">
+                <svg
+                  width="32"
+                  height="32"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" y1="3" x2="12" y2="15" />
+                </svg>
+              </div>
+              <div class="drop-zone-text" id="dropZoneText">
+                Drag &amp; Drop Video File Here<br />
+                or click <strong>Browse</strong> below
+              </div>
+            </div>
+
+            <div class="file-input-row">
+              <input
+                type="text"
+                id="filePathInput"
+                placeholder="Click Browse to select a video file..."
+                readonly
+              />
+              <button class="btn btn-secondary" id="browseBtn">Browse</button>
+            </div>
+          </section>
+
+          <!-- Section 2: Output Settings -->
+          <section class="step-card" id="sectionSettings">
+            <div class="card-title">Output Settings</div>
+
+            <!-- Codec Selection -->
+            <div class="codec-panel">
+              <div class="codec-panel-title">Select Codec</div>
+
+              <div class="codec-option selected" id="codecH264" data-codec="h264">
+                <div class="radio-custom"></div>
+                <div>
+                  <div class="codec-label">H.264 (AVC)</div>
+                  <div class="codec-desc" id="codecH264Desc">
+                    Universal compatibility / Detecting encoder...
+                  </div>
+                </div>
+              </div>
+
+              <div class="codec-option" id="codecH265" data-codec="h265">
+                <div class="radio-custom"></div>
+                <div>
+                  <div class="codec-label">H.265 (HEVC)</div>
+                  <div class="codec-desc" id="codecH265Desc">
+                    50% smaller files / Detecting encoder...
+                  </div>
+                </div>
+              </div>
+
+              <div class="codec-notice" id="codecNotice">Detecting hardware acceleration...</div>
+            </div>
+
+            <!-- Output Path -->
+            <div class="output-path hidden" id="outputPath">Output: —</div>
+
+            <!-- GPU Detection Status -->
+            <div class="info-panel" id="infoPanel">Detecting GPU hardware acceleration...</div>
+          </section>
+
+          <!-- Section 3: Progress -->
+          <section class="step-card" id="sectionProgress">
+            <div class="card-title">Progress</div>
+            <div class="progress-container">
+              <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+              </div>
+              <div class="progress-text" id="progressText">Ready to optimize your video</div>
+            </div>
+          </section>
+
+          <!-- Optimize Button -->
+          <button class="btn-optimize" id="optimizeBtn" disabled>Optimize for X &#x2192;</button>
+
+          <!-- Cancel Button (hidden by default) -->
+          <button class="btn btn-danger hidden" id="cancelBtn" style="width: 100%">
+            Cancel Optimization
+          </button>
+
+          <!-- Section 4: Results (hidden until complete) -->
+          <section class="step-card hero-card hidden" id="sectionResults">
+            <div class="complete-icon">
+              <svg
+                width="32"
+                height="32"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#fff"
+                stroke-width="3"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+            </div>
+            <h2>Optimization Complete</h2>
+
+            <div class="results-grid" id="resultsGrid">
+              <!-- Populated by renderer.js -->
+            </div>
+
+            <div class="actions">
+              <button class="btn btn-secondary" id="showInFolderBtn">
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path
+                    d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"
+                  />
+                </svg>
+                Show in Folder
+              </button>
+              <button class="btn btn-primary" id="optimizeAnotherBtn">Optimize Another</button>
+            </div>
+          </section>
+
+          <!-- Error section (hidden) -->
+          <div class="error-box hidden" id="errorBox">
+            <div id="errorMessage"></div>
+            <div class="error-log" id="errorLog"></div>
+          </div>
+        </div>
+      </main>
+
+      <!-- ── Status Bar ─────────────────────────────────────────────────── -->
+      <div class="status-bar">
+        <div class="status-left">
+          <div class="status-indicator" id="statusBarIndicator"></div>
+          <span id="statusBarText">Status: Ready</span>
+          <span class="status-sep">|</span>
+          <span id="statusBarItems">No file selected</span>
+        </div>
+        <div class="status-right">
+          <span class="app-version">v3.0.1</span>
+        </div>
+      </div>
+    </div>
+    <!-- /.app-container -->
+
+    <!-- ── About Modal ────────────────────────────────────────────────── -->
+    <div class="about-overlay" id="aboutOverlay">
+      <div class="about-modal">
+        <button class="about-close-btn" id="aboutCloseBtn">&#x2715;</button>
+        <img src="icon-titlebar.png" class="about-app-icon" alt="X Video Optimizer" />
+        <h2 class="about-app-name">X Video Optimizer</h2>
+        <div class="about-version">v3.0.1</div>
+        <div class="about-desc">
+          Optimize videos for X (Twitter) — H.264 &amp; H.265 with GPU acceleration
+        </div>
+        <div class="about-license">MIT License | Jason Paul Michaels</div>
+        <a class="about-github-badge" id="aboutGithubLink" href="#">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+            <path
+              d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"
+            />
+          </svg>
+          GitHub
+        </a>
+        <div class="about-email">software@jasonpaulmichaels.co</div>
+      </div>
+    </div>
+
+    <script src="renderer.js"></script>
+  </body>
+</html>
