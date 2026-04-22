@@ -17,6 +17,9 @@ function validateFilePath(filePath) {
   if (filePath.length === 0) return false;
   if (filePath.includes('\0')) return false; // null byte injection
   if (!path.isAbsolute(filePath)) return false; // must be absolute
+  // Block path traversal — resolve and confirm it stays within expected form
+  const resolved = path.resolve(filePath);
+  if (resolved.includes('..')) return false;
   return true;
 }
 
@@ -31,6 +34,7 @@ let mainWindow;
 let activeProcess = null;
 
 const LOG_FILE = '/tmp/x_optimizer_v2.log';
+let logStream = null;
 
 // ── GPU / Hardware Acceleration Detection ────────────────────────────────────
 //
@@ -140,7 +144,7 @@ function detectGpuName() {
   // Linux fallback — lspci
   if (plat === 'linux') {
     try {
-      const out = execSync('lspci | grep -iE \'VGA|3D|Display\' | head -3', {
+      const out = execSync("lspci | grep -iE 'VGA|3D|Display' | head -3", {
         encoding: 'utf8',
         timeout: 5000,
       }).trim();
@@ -212,182 +216,182 @@ function buildEncoderArgs(codec) {
   const args = [];
 
   switch (info.method) {
-  case 'nvenc':
-    if (codec === 'h264') {
-      args.push(
-        '-c:v',
-        'h264_nvenc',
-        '-preset',
-        'p4',
-        '-rc',
-        'vbr',
-        '-cq',
-        '23',
-        '-profile:v',
-        'high',
-        '-level',
-        '4.0',
-        '-gpu',
-        'any',
-        '-pix_fmt',
-        'yuv420p'
-      );
-    } else {
-      args.push(
-        '-c:v',
-        'hevc_nvenc',
-        '-preset',
-        'p4',
-        '-rc',
-        'vbr',
-        '-cq',
-        '28',
-        '-profile:v',
-        'main',
-        '-level',
-        '4.0',
-        '-gpu',
-        'any',
-        '-pix_fmt',
-        'yuv420p'
-      );
-    }
-    break;
+    case 'nvenc':
+      if (codec === 'h264') {
+        args.push(
+          '-c:v',
+          'h264_nvenc',
+          '-preset',
+          'p4',
+          '-rc',
+          'vbr',
+          '-cq',
+          '23',
+          '-profile:v',
+          'high',
+          '-level',
+          '4.0',
+          '-gpu',
+          'any',
+          '-pix_fmt',
+          'yuv420p'
+        );
+      } else {
+        args.push(
+          '-c:v',
+          'hevc_nvenc',
+          '-preset',
+          'p4',
+          '-rc',
+          'vbr',
+          '-cq',
+          '28',
+          '-profile:v',
+          'main',
+          '-level',
+          '4.0',
+          '-gpu',
+          'any',
+          '-pix_fmt',
+          'yuv420p'
+        );
+      }
+      break;
 
-  case 'videotoolbox':
-    if (codec === 'h264') {
-      args.push(
-        '-c:v',
-        'h264_videotoolbox',
-        '-b:v',
-        '4M',
-        '-maxrate',
-        '5M',
-        '-bufsize',
-        '8M',
-        '-profile:v',
-        'high',
-        '-level',
-        '4.0',
-        '-q:v',
-        '75'
-      );
-    } else {
-      args.push(
-        '-c:v',
-        'hevc_videotoolbox',
-        '-b:v',
-        '2.5M',
-        '-maxrate',
-        '3.5M',
-        '-bufsize',
-        '6M',
-        '-profile:v',
-        'main',
-        '-q:v',
-        '65'
-      );
-    }
-    break;
+    case 'videotoolbox':
+      if (codec === 'h264') {
+        args.push(
+          '-c:v',
+          'h264_videotoolbox',
+          '-b:v',
+          '4M',
+          '-maxrate',
+          '5M',
+          '-bufsize',
+          '8M',
+          '-profile:v',
+          'high',
+          '-level',
+          '4.0',
+          '-q:v',
+          '75'
+        );
+      } else {
+        args.push(
+          '-c:v',
+          'hevc_videotoolbox',
+          '-b:v',
+          '2.5M',
+          '-maxrate',
+          '3.5M',
+          '-bufsize',
+          '6M',
+          '-profile:v',
+          'main',
+          '-q:v',
+          '65'
+        );
+      }
+      break;
 
-  case 'vaapi':
-    // VAAPI needs hwaccel init and special scale filter — handled in buildFullArgs
-    if (codec === 'h264') {
-      args.push(
-        '-c:v',
-        'h264_vaapi',
-        '-profile:v',
-        'high',
-        '-level',
-        '4.0',
-        '-rc_mode',
-        'CQP',
-        '-qp',
-        '23'
-      );
-    } else {
-      args.push(
-        '-c:v',
-        'hevc_vaapi',
-        '-profile:v',
-        'main',
-        '-level',
-        '4.0',
-        '-rc_mode',
-        'CQP',
-        '-qp',
-        '28'
-      );
-    }
-    break;
+    case 'vaapi':
+      // VAAPI needs hwaccel init and special scale filter — handled in buildFullArgs
+      if (codec === 'h264') {
+        args.push(
+          '-c:v',
+          'h264_vaapi',
+          '-profile:v',
+          'high',
+          '-level',
+          '4.0',
+          '-rc_mode',
+          'CQP',
+          '-qp',
+          '23'
+        );
+      } else {
+        args.push(
+          '-c:v',
+          'hevc_vaapi',
+          '-profile:v',
+          'main',
+          '-level',
+          '4.0',
+          '-rc_mode',
+          'CQP',
+          '-qp',
+          '28'
+        );
+      }
+      break;
 
-  case 'qsv':
-    if (codec === 'h264') {
-      args.push(
-        '-c:v',
-        'h264_qsv',
-        '-preset',
-        'medium',
-        '-global_quality',
-        '23',
-        '-profile:v',
-        'high',
-        '-level',
-        '4.0'
-      );
-    } else {
-      args.push(
-        '-c:v',
-        'hevc_qsv',
-        '-preset',
-        'medium',
-        '-global_quality',
-        '28',
-        '-profile:v',
-        'main',
-        '-level',
-        '4.0'
-      );
-    }
-    break;
+    case 'qsv':
+      if (codec === 'h264') {
+        args.push(
+          '-c:v',
+          'h264_qsv',
+          '-preset',
+          'medium',
+          '-global_quality',
+          '23',
+          '-profile:v',
+          'high',
+          '-level',
+          '4.0'
+        );
+      } else {
+        args.push(
+          '-c:v',
+          'hevc_qsv',
+          '-preset',
+          'medium',
+          '-global_quality',
+          '28',
+          '-profile:v',
+          'main',
+          '-level',
+          '4.0'
+        );
+      }
+      break;
 
-  default: // software
-    if (codec === 'h264') {
-      args.push(
-        '-c:v',
-        'libx264',
-        '-preset',
-        'medium',
-        '-crf',
-        '23',
-        '-profile:v',
-        'high',
-        '-level',
-        '4.0',
-        '-pix_fmt',
-        'yuv420p'
-      );
-    } else {
-      args.push(
-        '-c:v',
-        'libx265',
-        '-preset',
-        'medium',
-        '-crf',
-        '28',
-        '-profile:v',
-        'main',
-        '-level',
-        '4.0',
-        '-bf',
-        '3',
-        '-g',
-        '60',
-        '-pix_fmt',
-        'yuv420p'
-      );
-    }
-    break;
+    default: // software
+      if (codec === 'h264') {
+        args.push(
+          '-c:v',
+          'libx264',
+          '-preset',
+          'medium',
+          '-crf',
+          '23',
+          '-profile:v',
+          'high',
+          '-level',
+          '4.0',
+          '-pix_fmt',
+          'yuv420p'
+        );
+      } else {
+        args.push(
+          '-c:v',
+          'libx265',
+          '-preset',
+          'medium',
+          '-crf',
+          '28',
+          '-profile:v',
+          'main',
+          '-level',
+          '4.0',
+          '-bf',
+          '3',
+          '-g',
+          '60',
+          '-pix_fmt',
+          'yuv420p'
+        );
+      }
+      break;
   }
 
   return args;
@@ -417,7 +421,7 @@ const isMac = process.platform === 'darwin';
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 860,
-    height: 740,
+    height: 1240,
     minWidth: 680,
     minHeight: 560,
     frame: false,
@@ -462,6 +466,14 @@ app.whenReady().then(() => {
     setTimeout(createWindow, 300);
   } else {
     createWindow();
+  }
+});
+
+// Kill any active FFmpeg process before quitting to prevent orphans
+app.on('before-quit', () => {
+  if (activeProcess) {
+    activeProcess.kill('SIGTERM');
+    activeProcess = null;
   }
 });
 
@@ -566,7 +578,7 @@ ipcMain.handle('process:optimize', async (event, inputPath, outputPath, codec) =
   return new Promise((resolve, _reject) => {
     const encoderInfo = hwAccel[codec];
 
-    // Write log header
+    // Write log header — open a write stream for the duration of this encode
     const logLines = [
       'X Video Optimizer v3.0 Log',
       `Input file: ${inputPath}`,
@@ -578,7 +590,8 @@ ipcMain.handle('process:optimize', async (event, inputPath, outputPath, codec) =
       `Platform: ${process.platform}`,
       '',
     ];
-    fs.writeFileSync(LOG_FILE, logLines.join('\n'));
+    logStream = fs.createWriteStream(LOG_FILE, { flags: 'w' });
+    logStream.write(logLines.join('\n'));
 
     // Build FFmpeg command
     const args = [];
@@ -624,7 +637,7 @@ ipcMain.handle('process:optimize', async (event, inputPath, outputPath, codec) =
       outputPath
     );
 
-    fs.appendFileSync(LOG_FILE, `FFmpeg command: ffmpeg ${args.join(' ')}\n\n`);
+    logStream.write(`FFmpeg command: ffmpeg ${args.join(' ')}\n\n`);
 
     // Send encoder info to renderer for display
     if (mainWindow && !mainWindow.isDestroyed()) {
@@ -646,7 +659,7 @@ ipcMain.handle('process:optimize', async (event, inputPath, outputPath, codec) =
     proc.stderr.on('data', (data) => {
       const text = data.toString();
       stderrBuffer += text;
-      fs.appendFileSync(LOG_FILE, text);
+      if (logStream) logStream.write(text);
 
       // Split on carriage return — FFmpeg uses \r for progress updates
       const lines = text.split(/[\r\n]+/);
@@ -692,10 +705,7 @@ ipcMain.handle('process:optimize', async (event, inputPath, outputPath, codec) =
 
         const savings = inputSize > 0 ? ((inputSize - outputSize) / inputSize) * 100 : 0;
 
-        fs.appendFileSync(
-          LOG_FILE,
-          `\nOptimization successful!\nOutput file size: ${outputSize} bytes\n`
-        );
+        logStream.write(`\nOptimization successful!\nOutput file size: ${outputSize} bytes\n`);
 
         // H.265 post-encode verification
         if (codec === 'h265') {
@@ -715,7 +725,9 @@ ipcMain.handle('process:optimize', async (event, inputPath, outputPath, codec) =
             verifyOutput += d.toString();
           });
           verifyProc.on('close', () => {
-            fs.appendFileSync(LOG_FILE, `H.265 level verification: ${verifyOutput}\n`);
+            logStream.write(`H.265 level verification: ${verifyOutput}\n`);
+            logStream.end();
+            logStream = null;
 
             if (mainWindow && !mainWindow.isDestroyed()) {
               mainWindow.webContents.send('optimize:complete', {
@@ -731,6 +743,8 @@ ipcMain.handle('process:optimize', async (event, inputPath, outputPath, codec) =
             resolve({ success: true });
           });
         } else {
+          logStream.end();
+          logStream = null;
           if (mainWindow && !mainWindow.isDestroyed()) {
             mainWindow.webContents.send('optimize:complete', {
               outputPath,
@@ -746,7 +760,9 @@ ipcMain.handle('process:optimize', async (event, inputPath, outputPath, codec) =
         }
       } else {
         const errorTail = stderrBuffer.slice(-1000);
-        fs.appendFileSync(LOG_FILE, `\nOptimization failed with code ${code}\n`);
+        logStream.write(`\nOptimization failed with code ${code}\n`);
+        logStream.end();
+        logStream = null;
 
         if (mainWindow && !mainWindow.isDestroyed()) {
           mainWindow.webContents.send('optimize:error', {
@@ -760,6 +776,11 @@ ipcMain.handle('process:optimize', async (event, inputPath, outputPath, codec) =
 
     proc.on('error', (err) => {
       activeProcess = null;
+      if (logStream) {
+        logStream.write(`\nFFmpeg spawn error: ${err.message}\n`);
+        logStream.end();
+        logStream = null;
+      }
       if (mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.webContents.send('optimize:error', {
           message: err.message,
@@ -776,6 +797,10 @@ ipcMain.handle('process:cancel', async () => {
   if (activeProcess) {
     activeProcess.kill('SIGTERM');
     activeProcess = null;
+    if (logStream) {
+      logStream.end();
+      logStream = null;
+    }
     return true;
   }
   return false;

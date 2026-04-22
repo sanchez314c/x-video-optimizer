@@ -9,7 +9,7 @@ let state = {
   inputSize: 0,
   outputPath: '',
   selectedCodec: 'h264',
-  isProcessing: false
+  isProcessing: false,
 };
 
 // GPU detection results (populated on startup)
@@ -142,23 +142,23 @@ function updateStatusBar(status, itemsText) {
   indicator.classList.remove('processing', 'error', 'offline');
 
   switch (status) {
-  case 'processing':
-    indicator.classList.add('processing');
-    text.textContent = 'Status: Encoding';
-    break;
-  case 'complete':
-    text.textContent = 'Status: Complete';
-    break;
-  case 'error':
-    indicator.classList.add('error');
-    text.textContent = 'Status: Error';
-    break;
-  case 'offline':
-    indicator.classList.add('offline');
-    text.textContent = 'Status: FFmpeg Missing';
-    break;
-  default:
-    text.textContent = 'Status: Ready';
+    case 'processing':
+      indicator.classList.add('processing');
+      text.textContent = 'Status: Encoding';
+      break;
+    case 'complete':
+      text.textContent = 'Status: Complete';
+      break;
+    case 'error':
+      indicator.classList.add('error');
+      text.textContent = 'Status: Error';
+      break;
+    case 'offline':
+      indicator.classList.add('offline');
+      text.textContent = 'Status: FFmpeg Missing';
+      break;
+    default:
+      text.textContent = 'Status: Ready';
   }
 
   if (itemsText !== undefined) {
@@ -298,7 +298,7 @@ function loadFile(filePath, fileSize) {
   els.progressText.style.color = '';
 
   // Update status bar
-  updateStatusBar('ready', escapeHtml(filename));
+  updateStatusBar('ready', filename);
 }
 
 function updateOutputPath() {
@@ -477,7 +477,7 @@ function resetUI() {
     inputSize: 0,
     outputPath: '',
     selectedCodec: 'h264',
-    isProcessing: false
+    isProcessing: false,
   };
 
   // Reset drop zone

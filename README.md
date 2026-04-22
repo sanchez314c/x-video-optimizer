@@ -26,13 +26,13 @@ Built with Electron, vanilla JS, and FFmpeg. No React, no bundler, no Python.
 
 ## Tech Stack
 
-| Technology | Version | Purpose |
-|-----------|---------|---------|
-| Electron | 28.3.3 | Desktop framework + IPC process model |
-| Node.js | LTS | Main process runtime |
-| FFmpeg | System binary | Video encoding |
-| Vanilla JS | ES6+ | No framework, no build step |
-| CSS Custom Properties | — | 100+ design tokens for the Dark Neo Glass theme |
+| Technology            | Version       | Purpose                                         |
+| --------------------- | ------------- | ----------------------------------------------- |
+| Electron              | 28.3.3        | Desktop framework + IPC process model           |
+| Node.js               | LTS           | Main process runtime                            |
+| FFmpeg                | System binary | Video encoding                                  |
+| Vanilla JS            | ES6+          | No framework, no build step                     |
+| CSS Custom Properties | —             | 100+ design tokens for the Dark Neo Glass theme |
 
 ---
 
@@ -85,13 +85,13 @@ MP4, MOV, AVI, MKV, WMV, FLV, WebM
 
 ### Output Spec
 
-| Setting | Value |
-|---------|-------|
-| Resolution | Max 1280x720, aspect ratio preserved |
-| Frame rate | Preserved from source |
-| Audio | AAC, 128kbps, 48kHz, stereo |
-| Container | MP4 with faststart |
-| Color space | BT.709 (yuv420p) |
+| Setting     | Value                                |
+| ----------- | ------------------------------------ |
+| Resolution  | Max 1280x720, aspect ratio preserved |
+| Frame rate  | Preserved from source                |
+| Audio       | AAC, 128kbps, 48kHz, stereo          |
+| Container   | MP4 with faststart                   |
+| Color space | BT.709 (yuv420p)                     |
 
 ---
 
@@ -118,6 +118,7 @@ The codec labels in the UI update dynamically to show which encoder was found. I
 What the app actually runs under the hood:
 
 **H.264, NVIDIA NVENC:**
+
 ```bash
 ffmpeg -i input.mp4 \
   -c:v h264_nvenc -preset p4 -profile:v high -rc vbr -cq 23 -b:v 4M -maxrate 5M -gpu any \
@@ -126,6 +127,7 @@ ffmpeg -i input.mp4 \
 ```
 
 **H.265, NVIDIA NVENC:**
+
 ```bash
 ffmpeg -i input.mp4 \
   -c:v hevc_nvenc -preset p4 -profile:v main -rc vbr -cq 28 -b:v 2.5M -maxrate 3M -gpu any \
@@ -134,6 +136,7 @@ ffmpeg -i input.mp4 \
 ```
 
 **H.264, Apple VideoToolbox:**
+
 ```bash
 ffmpeg -i input.mp4 \
   -c:v h264_videotoolbox -b:v 4M -maxrate 5M -bufsize 8M -profile:v high -level 4.0 \
@@ -142,6 +145,7 @@ ffmpeg -i input.mp4 \
 ```
 
 **H.264, VAAPI (AMD/Intel on Linux):**
+
 ```bash
 ffmpeg -hwaccel vaapi -hwaccel_device /dev/dri/renderD128 -hwaccel_output_format vaapi \
   -i input.mp4 -c:v h264_vaapi -profile:v high -level 4.0 -rc_mode CQP -qp 23 \
@@ -150,6 +154,7 @@ ffmpeg -hwaccel vaapi -hwaccel_device /dev/dri/renderD128 -hwaccel_output_format
 ```
 
 **H.264, software fallback:**
+
 ```bash
 ffmpeg -i input.mp4 \
   -c:v libx264 -preset medium -crf 23 -profile:v high -level 4.0 \

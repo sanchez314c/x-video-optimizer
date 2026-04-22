@@ -14,31 +14,38 @@ That's it. No Python, no special runtimes. Electron and electron-builder are pul
 ## Install FFmpeg
 
 ### Linux (Ubuntu/Debian)
+
 ```bash
 sudo apt update && sudo apt install ffmpeg
 ```
 
 ### Linux (Arch)
+
 ```bash
 sudo pacman -S ffmpeg
 ```
 
 ### macOS
+
 ```bash
 brew install ffmpeg
 ```
 
 ### Windows
+
 Download the full build from https://ffmpeg.org/download.html and add the `bin/` folder to your system PATH, or use:
+
 ```powershell
 winget install ffmpeg
 ```
 
 ### Verify FFmpeg
+
 ```bash
 ffmpeg -version
 ffmpeg -encoders | grep -E "h264|hevc"
 ```
+
 You should see encoder entries. If you see `h264_nvenc`, `hevc_nvenc`, `h264_vaapi`, etc., hardware acceleration will be available.
 
 ---
@@ -46,6 +53,7 @@ You should see encoder entries. If you see `h264_nvenc`, `hevc_nvenc`, `h264_vaa
 ## Install Node.js
 
 ### Linux
+
 ```bash
 # Using NodeSource (recommended)
 curl -fsSL https://deb.nodesource.com/setup_lts.x | sudo -E bash -
@@ -57,14 +65,17 @@ nvm install --lts
 ```
 
 ### macOS
+
 ```bash
 brew install node
 ```
 
 ### Windows
+
 Download from https://nodejs.org or use `winget install OpenJS.NodeJS.LTS`
 
 ### Verify
+
 ```bash
 node --version   # should be 16+
 npm --version
@@ -105,6 +116,7 @@ npm run dev
 ```
 
 Or pass the flag manually:
+
 ```bash
 npx electron . --no-sandbox --dev
 ```
@@ -117,10 +129,10 @@ The app does not require any environment variables to run. FFmpeg is discovered 
 
 If you need to override FFmpeg's location or default behavior, these can be useful:
 
-| Variable | Purpose |
-|----------|---------|
-| `FFMPEG_PATH` | Override FFmpeg binary path (not currently implemented — modify `main.js` if needed) |
-| `ELECTRON_DISABLE_GPU` | Set to `1` to force software rendering in Electron itself |
+| Variable               | Purpose                                                                              |
+| ---------------------- | ------------------------------------------------------------------------------------ |
+| `FFMPEG_PATH`          | Override FFmpeg binary path (not currently implemented — modify `main.js` if needed) |
+| `ELECTRON_DISABLE_GPU` | Set to `1` to force software rendering in Electron itself                            |
 
 ---
 
@@ -155,6 +167,7 @@ sudo sysctl -w kernel.unprivileged_userns_clone=1
 ```
 
 To make it permanent:
+
 ```bash
 echo 'kernel.unprivileged_userns_clone=1' | sudo tee -a /etc/sysctl.conf
 ```
@@ -168,6 +181,7 @@ Also, the transparent window needs a compositor running (GNOME Shell, KDE KWin, 
 The app auto-detects available encoders at startup. No configuration needed. But if GPU acceleration isn't being detected, here's how to check.
 
 ### NVIDIA (Linux/Windows)
+
 ```bash
 # Check driver
 nvidia-smi
@@ -179,6 +193,7 @@ ffmpeg -encoders | grep nvenc
 ```
 
 ### VAAPI (Linux — AMD/Intel)
+
 ```bash
 # Check render device exists
 ls /dev/dri/renderD*
@@ -191,11 +206,13 @@ ffmpeg -encoders | grep vaapi
 ```
 
 ### Intel QSV (Linux/Windows)
+
 ```bash
 ffmpeg -encoders | grep qsv
 ```
 
 ### Apple VideoToolbox (macOS)
+
 ```bash
 ffmpeg -encoders | grep videotoolbox
 # Expected: V..... h264_videotoolbox
@@ -211,14 +228,17 @@ If none of the hardware encoders show up, the app will fall back to `libx264` / 
 ### App won't start — "credentials.cc: Permission denied"
 
 Linux sandbox issue. Fix:
+
 ```bash
 sudo sysctl -w kernel.unprivileged_userns_clone=1
 ```
+
 Or use `npm start` (the scripts already include `--no-sandbox`).
 
 ### FFmpeg not found error in the UI
 
 The app checks for FFmpeg on startup. Make sure it's installed and on your PATH:
+
 ```bash
 which ffmpeg     # Should return a path
 ffmpeg -version  # Should print version info
@@ -227,6 +247,7 @@ ffmpeg -version  # Should print version info
 ### Transparent window is black (Linux)
 
 You need a compositor. Enable your desktop environment's built-in compositor, or install Picom:
+
 ```bash
 sudo apt install picom
 picom --daemon
@@ -243,6 +264,7 @@ Make sure you're running from the project root (where `index.html` lives), not f
 ### Log file location
 
 All FFmpeg output is logged to `/tmp/x_optimizer_v2.log`. Check it if you need to debug an encoding failure:
+
 ```bash
 cat /tmp/x_optimizer_v2.log
 ```

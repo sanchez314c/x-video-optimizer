@@ -10,7 +10,6 @@
   "bugs": {
     "url": "https://github.com/sanchez314c/x-video-optimizer/issues"
   },
-  "type": "module",
   "main": "main.js",
   "scripts": {
     "start": "electron . --no-sandbox",

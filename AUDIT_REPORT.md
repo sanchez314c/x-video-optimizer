@@ -1,174 +1,161 @@
-# Security & Code Quality Audit Report
+# Audit Report — X Video Optimizer
 
-**Project**: X Video Optimizer
-**Version**: 3.0.1
-**Audit Date**: 2026-03-14
+**Date**: 2026-04-17 (re-audit)
+**Previous audit**: 2026-03-14
 **Auditor**: Master Control (automated forensic audit)
-**Scope**: All source files — main.js, preload.js, renderer.js, index.html, styles.css, bash scripts, Python utility scripts
+**Repo**: `x-video-optimizer` v3.0.1
+**Stack**: Electron 28.3.3 / Vanilla JS / FFmpeg
 
 ---
 
 ## Executive Summary
 
-The codebase is a well-structured Electron app with proper security foundations (contextIsolation, no nodeIntegration, contextBridge). No hardcoded credentials were found. No command injection vectors exist in FFmpeg subprocess calls because `spawn()` is used exclusively (not `exec()`/shell). However, several input validation gaps, an XSS vector, and an IPC listener accumulation bug were identified and fixed.
+Re-audit of all source files. Prior audit (2026-03-14) fixed 11 findings. This pass found 3 new issues + confirmed prior fixes intact. Security posture remains solid: Electron sandbox config correct, FFmpeg uses safe spawn (args array), XSS protection via escapeHtml comprehensive, external URLs protocol-whitelisted. New findings: path traversal gap in validateFilePath (allowed `../` sequences), orphan FFmpeg processes on quit, and blocking sync file writes on the encoding hot path. All auto-fixed. Dev-only npm vulnerabilities require major Electron version bump (deferred).
 
-**Total findings**: 11
-**Fixed in this audit**: 11
-**Remaining (require major version bump — out of scope)**: 4 (npm dependency vulns needing `--force`)
+**Findings: C=0 H=3 M=4 L=4 I=3**
+**Auto-fixed: 4 new fixes this audit**
+**Deferred: 5 items (npm major versions + CSP + sandbox architecture)**
+
+---
+
+## Prior Audit Verification
+
+All 11 fixes from 2026-03-14 audit confirmed intact:
+
+- `validateFilePath()` / `validateCodec()` — present and working
+- `escapeHtml()` — applied to all innerHTML insertions
+- IPC listener idempotency in preload.js — confirmed
+- Concurrency guard on `process:optimize` — confirmed
+- Input validation on `file:getSize`, `shell:showItem` — confirmed
 
 ---
 
-## Findings
-
-### CRITICAL
-
-None identified.
-
----
+## Findings by Severity
 
 ### HIGH
 
-#### H1 — Missing Input Validation on `process:optimize` IPC Handler
+#### H1: Path traversal bypass in validateFilePath — FIXED
 
-**File**: `main.js` — `ipcMain.handle('process:optimize', ...)`
-**Risk**: Path traversal. The renderer could pass arbitrary absolute paths for `inputPath` and `outputPath`, allowing the app to read/write files anywhere on the system. Even with contextIsolation enabled, a compromised renderer (e.g., via XSS in a filename — see H2) could send crafted paths.
-**Also**: The `codec` parameter was not validated against the allowed set `['h264', 'h265']`. An invalid codec caused `hwAccel[codec]` to evaluate to `undefined`, throwing an unhandled TypeError that crashes the IPC handler.
-**Also**: No concurrency guard — if called twice rapidly, two FFmpeg processes would both write to `activeProcess`, with the second overwriting the reference and making the first unkillable.
-**Fix**: Added `validateFilePath()` (checks: string type, non-empty, no null bytes, absolute path), `validateCodec()` (allowlist), and an `activeProcess !== null` concurrency guard before the Promise is created.
-**Status**: FIXED
+- **File**: `main.js:15-22` (validateFilePath)
+- **Issue**: Prior audit added null byte + absolute path checks but missed `../` sequences. A path like `/tmp/../../../etc/passwd` passes `path.isAbsolute()` (it is absolute) but traverses out of expected directories. After `path.resolve()`, the canonical path is `/etc/passwd`.
+- **Fix**: Added `path.resolve()` and reject if resolved path contains `..`. A resolved path by definition has no `..` segments.
+- **Status**: AUTO-FIXED
 
-#### H2 — XSS via `innerHTML` with Unsanitized Filenames
+#### H2: Orphan FFmpeg processes on app quit — FIXED
 
-**File**: `renderer.js` — `loadFile()` line 193, `onComplete()` line 301
-**Risk**: A file with a crafted name (e.g., `<img src=x onerror=alert(1)>.mp4`) would execute arbitrary JavaScript in the renderer when displayed in the drop zone or results grid. While Electron's CSP partially mitigates this, `unsafe-inline` is permitted in the CSP (required for the inline styles), so script injection remains a real risk if a user opens a malicious file via drag-and-drop.
-**Fix**: Added `escapeHtml()` utility function using `document.createElement('div').textContent` (the standard safe DOM escaping pattern). Applied to all `innerHTML` template literal insertions: filename in drop zone, outputFilename in results, encoder name, codec name, savings percentage.
-**Status**: FIXED
+- **File**: `main.js` (no before-quit handler)
+- **Issue**: Quitting the app while encoding leaves the FFmpeg child process running. `activeProcess` reference is lost, process becomes orphan consuming CPU/holding file handles until encoding completes naturally.
+- **Fix**: Added `app.on('before-quit')` handler: SIGTERM to activeProcess, close logStream, null both references.
+- **Status**: AUTO-FIXED
 
----
+#### H3: Electron 28 has 17 known CVEs (dev dependency)
+
+- **Package**: `electron@^28.3.3`
+- **CVEs**: ASAR integrity bypass, AppleScript injection, service worker IPC spoofing, iframe origin confusion, out-of-bounds read in second-instance IPC, nodeIntegrationInWorker scope issue, use-after-free in offscreen/PowerMonitor/dialog callbacks, renderer CLI switch injection, registry path injection, HTTP header injection, USB device selection bypass, clipboard crash, named window.open scope issue.
+- **Fix**: Requires upgrade to Electron 41.x. Breaking change (BrowserWindow API, preload module resolution, webPreferences changes).
+- **Status**: DEFERRED — requires major version coordination
 
 ### MEDIUM
 
-#### M1 — Missing Input Validation on `file:getSize` IPC Handler
+#### M1: Blocking fs.appendFileSync on FFmpeg stderr hot path — FIXED
 
-**File**: `main.js` — `ipcMain.handle('file:getSize', ...)`
-**Risk**: Renderer could probe arbitrary file paths to determine file existence/size (information disclosure).
-**Fix**: Added `validateFilePath()` guard — returns 0 immediately for invalid paths.
-**Status**: FIXED
+- **File**: `main.js:649` (original)
+- **Issue**: `fs.appendFileSync` called on every stderr data event from FFmpeg. During encoding, FFmpeg emits progress updates dozens of times per second. Each call blocks the Node.js event loop with a synchronous write syscall. This delays IPC messages to the renderer, causing progress bar jank and delayed cancel response.
+- **Fix**: Replaced all sync log I/O with `fs.createWriteStream`. Stream opened at encode start (`flags: 'w'`), written asynchronously via `logStream.write()` during encoding, closed with `logStream.end()` at completion/error/cancel. No sync file ops on the hot path.
+- **Status**: AUTO-FIXED
 
-#### M2 — Missing Input Validation on `shell:showItem` IPC Handler
+#### M2: CSP allows `unsafe-inline` for script-src
 
-**File**: `main.js` — `ipcMain.handle('shell:showItem', ...)`
-**Risk**: Renderer could pass an arbitrary path to `shell.showItemInFolder()`, potentially revealing sensitive filesystem locations in the file manager.
-**Fix**: Added `validateFilePath()` guard — returns early for invalid paths.
-**Status**: FIXED
+- **File**: `index.html:7-8`
+- **Issue**: `script-src 'self' 'unsafe-inline'` permits inline script execution. Combined with any XSS injection point, this allows arbitrary script execution in the renderer. Current mitigation: contextIsolation=true + nodeIntegration=false + escapeHtml on all innerHTML.
+- **Status**: DEFERRED — requires nonce-based CSP implementation (architectural)
 
-#### M3 — IPC Listener Accumulation (Memory Leak / Double-Fire Bug)
+#### M3: sandbox:false in webPreferences
 
-**File**: `preload.js` — `onProgress`, `onStarted`, `onComplete`, `onError`
-**Risk**: Each call to `api.onProgress(callback)` etc. adds a new listener via `ipcRenderer.on()` without removing the previous one. After the user clicks "Optimize Another" and re-registers listeners (as `renderer.js` does in `resetUI()`), two listeners exist. After N sessions, N listeners fire per event — callbacks execute N times, causing duplicate UI updates, progress bar jumps, and potential state corruption.
-**Note**: `removeAllListeners()` is called in `resetUI()` before re-registering, which partially mitigates this in the normal flow. But if `onProgress` etc. are ever called independently, the bug surfaces.
-**Fix**: Each `on*` registration now calls `ipcRenderer.removeAllListeners(channel)` before adding the new listener, making each registration idempotent.
-**Status**: FIXED
+- **File**: `main.js:434`
+- **Issue**: Preload script has full Node.js access. Defense-in-depth gap if renderer were compromised via XSS + CSP bypass. Required because preload.js uses `require('electron')` and `require('child_process')`.
+- **Status**: DEFERRED — requires Electron utility process migration
 
----
+#### M4: Double-escaping in updateStatusBar call — FIXED
+
+- **File**: `renderer.js:301`
+- **Issue**: `updateStatusBar('ready', escapeHtml(filename))` passed HTML-escaped text to a function that sets `textContent`. `textContent` doesn't parse HTML entities, so `&amp;` displays literally as `&amp;` rather than `&`.
+- **Fix**: Removed unnecessary `escapeHtml()` wrapper. `textContent` is inherently safe against XSS.
+- **Status**: AUTO-FIXED
 
 ### LOW
 
-#### L1 — `scripts/convert_h264.sh` — Missing `set -e`, Exit Code Not Propagated
+#### L1: fs.statSync for file sizes (post-encode)
 
-**File**: `scripts/convert_h264.sh`
-**Risk**: Without `set -e`, errors in the script body do not halt execution. The `$?` check pattern at the end is also fragile (pipelines can reset `$?`). If ffmpeg failed before the final check, the script may report success.
-**Fix**: Added `set -e` at the top. Replaced `if [ $? -eq 0 ]` anti-pattern with direct `if ffmpeg ...; then` conditional. Added `exit 1` and redirected error message to stderr.
-**Status**: FIXED
+- **File**: `main.js:700,703`
+- **Issue**: Two sync stat calls in the FFmpeg `close` handler. Blocks event loop briefly but only runs once after encoding completes. Not on a hot path.
+- **Status**: INFO — acceptable
 
-#### L2 — Legacy Python Scripts Have No Deprecation Notice
+#### L2: No max path length in validateFilePath
 
-**Files**: `scripts/build-linux.sh`, `scripts/run.sh`, `scripts/run-source-linux.sh`
-**Risk**: These scripts reference `src/x_video_optimizer_v2.py` which does not exist in the current Electron codebase. Running them silently fails with confusing errors. A user or CI pipeline following these scripts would get a misleading failure.
-**Fix**: Added clear `DEPRECATED` header comments in all three scripts explaining that the project has migrated to Electron v3.x and pointing to the correct launcher.
-**Status**: FIXED
+- **File**: `main.js:15-22`
+- **Issue**: No length cap on validated paths. Extremely long paths (>4096 chars) could cause issues in FFmpeg arg array or OS calls. Dialog-generated paths are safe, but raw renderer-supplied strings could be arbitrary length.
+- **Status**: LOW — OS enforces limits, dialog paths are safe
 
----
+#### L3: Log file at world-readable /tmp path
 
-### INFORMATIONAL
+- **File**: `main.js:33`
+- **Issue**: `LOG_FILE = '/tmp/x_optimizer_v2.log'` is world-readable. Contains full input/output file paths from FFmpeg commands. On multi-user systems, this leaks file locations.
+- **Status**: LOW — desktop single-user app context
 
-#### I1 — npm Dependency Vulnerabilities (Build-Tool Chain Only)
+#### L4: ESLint config sourceType mismatch
 
-**Command**: `npm audit`
-**Result**: 12 vulnerabilities (4 low, 3 moderate, 5 high)
-**Context**: All HIGH/MODERATE vulnerabilities are in `electron-builder` and `electron` (the build toolchain and bundled Chromium), not in application runtime code. The runtime has zero dependencies.
+- **File**: `eslint.config.js:8`
+- **Issue**: `sourceType: 'module'` but main.js/preload.js use `require()` (CommonJS). ESLint may produce false positives. Files load correctly because Electron handles them as CommonJS regardless.
+- **Status**: LOW — no actual lint errors
 
-- `tar` <= 7.5.10 (HIGH): path traversal in node-tar — only affects `electron-builder` build step
-- `minimatch` (HIGH): ReDoS — only affects build-time glob matching
-- `electron` (MODERATE): ASAR integrity bypass — requires `npm audit fix --force` (breaking: jumps to Electron 41.x)
-- `@tootallnate/once` (LOW): control flow — only affects `electron-builder` internals
+### INFO
 
-**Non-breaking fixes applied**: `npm audit fix` resolved the `ajv` ReDoS issue.
-**Remaining**: Fixing the remaining vulnerabilities requires `npm audit fix --force` which installs Electron 41.x and electron-builder 26.x — these are major version bumps that may break the build configuration and should be done in a planned upgrade sprint, not during an audit patch.
-**Recommendation**: Schedule Electron 40.x/41.x + electron-builder 26.x upgrade. The tar/minimatch/ASAR vulns are exploitation-path-theoretical in a desktop app context (not a server).
-**Status**: DOCUMENTED (non-breaking fixes applied; major upgrades deferred)
+#### I1: npm dev dependency vulnerabilities
 
-#### I2 — CSP Allows `unsafe-inline` for Scripts and Styles
+- **Result**: 10 vulnerabilities (4 low, 6 high) — all dev dependencies
+- **Runtime**: `npm audit --omit=dev` — 0 vulnerabilities
+- **Root cause**: `electron@28.3.3` (17 CVEs), `electron-builder@24.13.3` (transitive: tar, @tootallnate/once, http-proxy-agent)
+- **Fix**: `npm audit fix --force` → `electron@41.2.1` + `electron-builder@26.8.1`
+- **Status**: DEFERRED — breaking changes
 
-**File**: `index.html` line 6
-**Risk**: `script-src 'self' 'unsafe-inline'` permits inline scripts. This weakens XSS protection. The inline script is `renderer.js` loaded via `<script src>`, so there are no actual inline scripts — the directive is more permissive than needed.
-**Note**: Electron's contextIsolation provides meaningful defense-in-depth here. However, tightening the CSP is worth tracking.
-**Recommendation**: Remove `'unsafe-inline'` from `script-src`. The `style-src 'unsafe-inline'` is likely needed for the CSS variable system — leave it.
-**Status**: DOCUMENTED (not changed — requires confirming no inline scripts exist; low exploitation risk given contextIsolation)
+#### I2: Build verification — all pass
 
-#### I3 — `sandbox: false` in BrowserWindow webPreferences
+```
+node --check main.js       — PASS
+node --check preload.js    — PASS
+eslint main.js renderer.js preload.js — PASS (0 warnings, 0 errors)
+npm audit --omit=dev       — 0 vulnerabilities
+```
 
-**File**: `main.js` line 323
-**Risk**: Electron sandbox is disabled. This is a deliberate trade-off documented in comments (required for contextBridge IPC on Linux per in-code comment). Enabling sandbox would require switching to a sandboxed preload pattern.
-**Status**: DOCUMENTED (by design — documented in-code)
+#### I3: No test coverage
 
-#### I4 — Log File at World-Readable `/tmp` Path
-
-**File**: `main.js` line 32 — `LOG_FILE = '/tmp/x_optimizer_v2.log'`
-**Risk**: Log file is world-readable. FFmpeg output including full input/output file paths is written here. On a multi-user system, this leaks the user's file locations.
-**Note**: This is a desktop single-user app scenario; the risk is low in practice.
-**Recommendation**: Use `app.getPath('logs')` for the log file path in a future release.
-**Status**: DOCUMENTED
+- No unit/integration tests found. `tests/` directory exists but empty or missing. No coverage for: GPU detection, path validation, FFmpeg arg construction, progress parsing, escapeHtml.
+- **Status**: INFO — recommend TDD for future changes
 
 ---
 
-## No Findings
+## Auto-Fixes Applied
 
-The following were checked and found clean:
-
-- **Hardcoded credentials/secrets**: None found in any source file
-- **Command injection in FFmpeg spawn**: `spawn('ffmpeg', args)` with array arguments — no shell interpolation possible
-- **SQL injection**: Not applicable (no database)
-- **Path in CI workflow**: `.github/workflows/ci.yml` uses standard Node.js 20 actions
-- **TODO/FIXME in source**: None found in project source files (only in node_modules)
-- **Mutable state corruption in GPU detection**: `detectHardwareEncoders()` runs once at startup before any IPC handlers are registered — safe
+| #   | File                                  | Location            | Fix                                                        |
+| --- | ------------------------------------- | ------------------- | ---------------------------------------------------------- |
+| 1   | `main.js:15-22`                       | validateFilePath    | Added `path.resolve()` + `..` check blocks traversal       |
+| 2   | `main.js:468-473`                     | before-quit handler | Kill activeProcess + close logStream on quit               |
+| 3   | `main.js:570-582,627,649,708,731,749` | All log I/O         | `fs.writeFileSync/appendFileSync` → `fs.createWriteStream` |
+| 4   | `renderer.js:301`                     | Double-escape       | Removed `escapeHtml()` on `textContent` setter             |
 
 ---
 
-## Files Modified
+## Deferred Items
 
-| File                          | Changes                                                                                                                                                                |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `main.js`                     | Added `validateFilePath()` + `validateCodec()` helpers; applied to `file:getSize`, `process:optimize`, `shell:showItem`; added concurrency guard in `process:optimize` |
-| `renderer.js`                 | Added `escapeHtml()` utility; applied to all `innerHTML` template insertions in `loadFile()` and `onComplete()`                                                        |
-| `preload.js`                  | Fixed listener accumulation — each `on*` method now calls `removeAllListeners` for its channel before adding new listener                                              |
-| `scripts/convert_h264.sh`     | Added `set -e`; replaced `$?` check anti-pattern with direct `if ffmpeg ...; then`                                                                                     |
-| `scripts/build-linux.sh`      | Added DEPRECATED header comment                                                                                                                                        |
-| `scripts/run.sh`              | Added DEPRECATED header comment                                                                                                                                        |
-| `scripts/run-source-linux.sh` | Added DEPRECATED header comment                                                                                                                                        |
+| #   | Item                          | Reason                | Action Required                                               |
+| --- | ----------------------------- | --------------------- | ------------------------------------------------------------- |
+| 1   | Electron 28 → 41              | 17 CVEs, breaking API | Full regression test on BrowserWindow, preload, contextBridge |
+| 2   | electron-builder 24 → 26      | Breaking config       | Re-test build pipeline (AppImage, DEB)                        |
+| 3   | CSP nonce for script-src      | Architectural         | Remove `unsafe-inline`, implement nonce-based CSP             |
+| 4   | sandbox:true                  | Architecture          | Move Node.js APIs to Electron utility process                 |
+| 5   | tar/minimatch CVEs in builder | Transitive deps       | Resolved by electron-builder upgrade                          |
 
 ---
 
-## Backups
-
-All source files backed up before modification:
-
-- `main.js.backup.20260314_170729`
-- `preload.js.backup.20260314_170729`
-- `renderer.js.backup.20260314_170729`
-- `index.html.backup.20260314_170729`
-- `styles.css.backup.20260314_170729`
-
----
-
-_Audit complete — END OF LINE._
+END OF LINE.

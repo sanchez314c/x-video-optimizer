@@ -4,7 +4,9 @@
    ══════════════════════════════════════════════════════════════════════ */
 
 /* ── Reset ── */
-*, *::before, *::after {
+*,
+*::before,
+*::after {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
@@ -62,7 +64,7 @@
   --glass-bg-medium: rgba(255, 255, 255, 0.05);
   --glass-border: rgba(255, 255, 255, 0.05);
   --glass-highlight: rgba(255, 255, 255, 0.06);
-  --glass-highlight-strong: rgba(255, 255, 255, 0.10);
+  --glass-highlight-strong: rgba(255, 255, 255, 0.1);
 
   /* ── Gradients ── */
   --gradient-primary: linear-gradient(135deg, #14b8a6, #06b6d4);
@@ -72,34 +74,20 @@
   --gradient-button: linear-gradient(135deg, #14b8a6, #0d9488);
 
   /* ── Layered Shadow System (all 2+ layers) ── */
-  --shadow-sm:
-    0 1px 2px rgba(0, 0, 0, 0.2),
-    0 2px 4px rgba(0, 0, 0, 0.15);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.2), 0 2px 4px rgba(0, 0, 0, 0.15);
   --shadow-md:
-    0 2px 4px rgba(0, 0, 0, 0.2),
-    0 4px 8px rgba(0, 0, 0, 0.2),
-    0 8px 16px rgba(0, 0, 0, 0.15);
+    0 2px 4px rgba(0, 0, 0, 0.2), 0 4px 8px rgba(0, 0, 0, 0.2), 0 8px 16px rgba(0, 0, 0, 0.15);
   --shadow-lg:
-    0 4px 8px rgba(0, 0, 0, 0.2),
-    0 8px 16px rgba(0, 0, 0, 0.2),
-    0 16px 32px rgba(0, 0, 0, 0.2);
+    0 4px 8px rgba(0, 0, 0, 0.2), 0 8px 16px rgba(0, 0, 0, 0.2), 0 16px 32px rgba(0, 0, 0, 0.2);
   --shadow-xl:
-    0 4px 8px rgba(0, 0, 0, 0.15),
-    0 8px 16px rgba(0, 0, 0, 0.15),
-    0 16px 32px rgba(0, 0, 0, 0.2),
+    0 4px 8px rgba(0, 0, 0, 0.15), 0 8px 16px rgba(0, 0, 0, 0.15), 0 16px 32px rgba(0, 0, 0, 0.2),
     0 32px 64px rgba(0, 0, 0, 0.25);
   --shadow-card:
-    0 2px 4px rgba(0, 0, 0, 0.15),
-    0 4px 12px rgba(0, 0, 0, 0.2),
-    0 8px 24px rgba(0, 0, 0, 0.15);
+    0 2px 4px rgba(0, 0, 0, 0.15), 0 4px 12px rgba(0, 0, 0, 0.2), 0 8px 24px rgba(0, 0, 0, 0.15);
   --shadow-card-hover:
-    0 4px 8px rgba(0, 0, 0, 0.2),
-    0 8px 24px rgba(0, 0, 0, 0.25),
-    0 16px 44px rgba(0, 0, 0, 0.2);
+    0 4px 8px rgba(0, 0, 0, 0.2), 0 8px 24px rgba(0, 0, 0, 0.25), 0 16px 44px rgba(0, 0, 0, 0.2);
   --shadow-modal:
-    0 4px 8px rgba(0, 0, 0, 0.15),
-    0 8px 16px rgba(0, 0, 0, 0.15),
-    0 16px 32px rgba(0, 0, 0, 0.2),
+    0 4px 8px rgba(0, 0, 0, 0.15), 0 8px 16px rgba(0, 0, 0, 0.15), 0 16px 32px rgba(0, 0, 0, 0.2),
     0 32px 64px rgba(0, 0, 0, 0.25);
   --shadow-glow: 0 0 16px rgba(20, 184, 166, 0.15);
   --shadow-glow-strong: 0 0 24px rgba(20, 184, 166, 0.25);
@@ -136,28 +124,34 @@
   --transition-slow: 400ms ease;
 }
 
-
 /* ══════════════════════════════════════════════════════════════════════
    GLOBAL STYLES
    ══════════════════════════════════════════════════════════════════════ */
 
-html, body {
+html,
+body {
   background: transparent !important;
   margin: 0;
 }
 
 body {
-  padding: 16px;                 /* THE FLOAT GAP — desktop shows through */
+  padding: 16px; /* THE FLOAT GAP — desktop shows through */
   height: 100vh;
   box-sizing: border-box;
   overflow: hidden;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', Roboto, sans-serif;
+  font-family:
+    'Inter',
+    -apple-system,
+    BlinkMacSystemFont,
+    'SF Pro Display',
+    Roboto,
+    sans-serif;
   color: var(--text-primary);
   font-size: 15px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  -webkit-app-region: drag;     /* entire body draggable */
+  -webkit-app-region: drag; /* entire body draggable */
 }
 
 /* Text selection */
@@ -174,16 +168,26 @@ body {
 *:hover {
   scrollbar-color: #2a2a32 transparent;
 }
-*::-webkit-scrollbar { width: 6px; height: 6px; }
-*::-webkit-scrollbar-track { background: transparent; }
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
 *::-webkit-scrollbar-thumb {
   background: rgba(42, 42, 50, 0);
   border-radius: 3px;
 }
-*:hover::-webkit-scrollbar-thumb { background: #2a2a32; }
-*::-webkit-scrollbar-thumb:hover { background: #3a3a44; }
-*::-webkit-scrollbar-corner { background: transparent; }
-
+*:hover::-webkit-scrollbar-thumb {
+  background: #2a2a32;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: #3a3a44;
+}
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
 
 /* ══════════════════════════════════════════════════════════════════════
    APP CONTAINER — Floating glass panel
@@ -198,10 +202,27 @@ body {
   overflow: hidden;
   position: relative;
   border: 1px solid var(--glass-border);
-  box-shadow: var(--shadow-xl);
-  -webkit-app-region: no-drag;   /* content area opts out */
+  /* Shadow lives on body::before so it traces rounded corners
+     — box-shadow on .app-container diffuses as a rectangle. */
+  box-shadow: none;
+  -webkit-app-region: no-drag; /* content area opts out */
 }
 
+/* Rounded-corner window shadow (Rule 5).
+   inset matches body padding; border-radius is oversized (36px vs
+   --radius-xl 20px) so the blur fades without losing corner curvature. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 16px;
+  border-radius: 36px;
+  box-shadow:
+    0 4px 8px rgba(0, 0, 0, 0.4),
+    0 8px 20px rgba(0, 0, 0, 0.45),
+    0 14px 36px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  z-index: -1;
+}
 
 /* ══════════════════════════════════════════════════════════════════════
    DRAG HANDLE & NO-DRAG ELEMENTS
@@ -227,7 +248,6 @@ label,
 .drop-zone {
   -webkit-app-region: no-drag;
 }
-
 
 /* ══════════════════════════════════════════════════════════════════════
    TITLE BAR — Canonical Layout
@@ -345,7 +365,6 @@ label,
   color: #ffffff;
 }
 
-
 /* ══════════════════════════════════════════════════════════════════════
    MAIN CONTENT — Scrollable
    ══════════════════════════════════════════════════════════════════════ */
@@ -364,7 +383,6 @@ label,
   gap: 16px;
 }
 
-
 /* ══════════════════════════════════════════════════════════════════════
    GLASS CARD SYSTEM — Cards float, never dividing lines
    ══════════════════════════════════════════════════════════════════════ */
@@ -372,7 +390,7 @@ label,
 .step-card {
   width: 100%;
   background: var(--gradient-card);
-  border: 1px solid var(--glass-border);     /* white shimmer, not solid dark */
+  border: 1px solid var(--glass-border); /* white shimmer, not solid dark */
   border-radius: var(--radius-card);
   padding: 24px;
   position: relative;
@@ -385,7 +403,9 @@ label,
 .step-card::before {
   content: '';
   position: absolute;
-  top: 0; left: 0; right: 0;
+  top: 0;
+  left: 0;
+  right: 0;
   height: 1px;
   background: linear-gradient(90deg, transparent, var(--glass-highlight), transparent);
   pointer-events: none;
@@ -420,7 +440,6 @@ label,
   box-shadow: var(--shadow-card-hover);
 }
 
-
 /* ══════════════════════════════════════════════════════════════════════
    TYPOGRAPHY
    ══════════════════════════════════════════════════════════════════════ */
@@ -452,7 +471,6 @@ h2 {
   margin-bottom: 14px;
   letter-spacing: 0.3px;
 }
-
 
 /* ══════════════════════════════════════════════════════════════════════
    DROP ZONE
@@ -536,7 +554,9 @@ h2 {
   border-radius: var(--radius-input);
   color: var(--text-primary);
   font-family: inherit;
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
 }
 
 .file-input-row input::placeholder {
@@ -548,7 +568,6 @@ h2 {
   border-color: var(--border-focus);
   box-shadow: var(--shadow-glow);
 }
-
 
 /* ══════════════════════════════════════════════════════════════════════
    CODEC SELECTION PANEL — mini-card items
@@ -664,7 +683,6 @@ h2 {
   border: 1px solid rgba(20, 184, 166, 0.15);
 }
 
-
 /* ══════════════════════════════════════════════════════════════════════
    INFO PANEL — Optimization specs
    ══════════════════════════════════════════════════════════════════════ */
@@ -681,7 +699,6 @@ h2 {
   line-height: 1.8;
   white-space: pre-line;
 }
-
 
 /* ══════════════════════════════════════════════════════════════════════
    BUTTON SYSTEM
@@ -784,7 +801,6 @@ h2 {
   box-shadow: none;
 }
 
-
 /* ══════════════════════════════════════════════════════════════════════
    PROGRESS BAR & STATUS
    ══════════════════════════════════════════════════════════════════════ */
@@ -821,7 +837,6 @@ h2 {
   color: var(--accent-teal);
 }
 
-
 /* ══════════════════════════════════════════════════════════════════════
    RESULTS CARD
    ══════════════════════════════════════════════════════════════════════ */
@@ -851,7 +866,9 @@ h2 {
 .result-row::before {
   content: '';
   position: absolute;
-  top: 0; left: 0; right: 0;
+  top: 0;
+  left: 0;
+  right: 0;
   height: 1px;
   background: linear-gradient(90deg, transparent, var(--glass-highlight), transparent);
   pointer-events: none;
@@ -907,7 +924,6 @@ h2 {
   z-index: 1;
 }
 
-
 /* ══════════════════════════════════════════════════════════════════════
    ERROR STATE
    ══════════════════════════════════════════════════════════════════════ */
@@ -927,7 +943,6 @@ h2 {
   color: var(--text-muted);
   margin-top: 6px;
 }
-
 
 /* ══════════════════════════════════════════════════════════════════════
    STATUS BAR — Mandatory footer
@@ -994,10 +1009,14 @@ h2 {
 }
 
 @keyframes pulse-warning {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.4; }
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
 }
-
 
 /* ══════════════════════════════════════════════════════════════════════
    ABOUT MODAL
@@ -1020,8 +1039,12 @@ h2 {
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .about-modal {
@@ -1041,7 +1064,9 @@ h2 {
 .about-modal::before {
   content: '';
   position: absolute;
-  top: 0; left: 0; right: 0;
+  top: 0;
+  left: 0;
+  right: 0;
   height: 1px;
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
   pointer-events: none;
@@ -1136,7 +1161,6 @@ h2 {
   color: var(--text-muted);
 }
 
-
 /* ══════════════════════════════════════════════════════════════════════
    NOTIFICATION / TOAST SYSTEM
    ══════════════════════════════════════════════════════════════════════ */
@@ -1181,7 +1205,6 @@ h2 {
   border: 1px solid rgba(245, 158, 11, 0.5);
 }
 
-
 /* ══════════════════════════════════════════════════════════════════════
    UTILITY CLASSES
    ══════════════════════════════════════════════════════════════════════ */
@@ -1196,8 +1219,14 @@ h2 {
 
 /* Fade-in animation */
 @keyframes fadeInSlide {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .fade-in {

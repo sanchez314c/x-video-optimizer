@@ -1,3 +1,5 @@
+import prettier from 'eslint-config-prettier';
+
 export default [
   {
     files: ['**/*.js', '**/*.mjs'],
@@ -32,4 +34,5 @@ export default [
       'no-console': 'off',
     },
   },
+  prettier,
 ];
