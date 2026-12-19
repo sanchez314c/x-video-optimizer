@@ -186,3 +186,5 @@ dist/
 *.webm
 archive/
 legacy/
+.env.*
+!.env.example
